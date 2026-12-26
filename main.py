@@ -798,7 +798,8 @@ def process_symbol(ex, sym, collected_candidates=None):
             note_block(sym, "max_same_direction")
             log_paper_signal(sym, signal, "max_same_direction")
             return
-        if sector_limit_reached(opens, sym, side):
+
+if sector_limit_reached(opens, sym, side):
             note_block(sym, "sector_limit")
             log_paper_signal(sym, signal, "sector_limit")
             return
