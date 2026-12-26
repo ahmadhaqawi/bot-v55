@@ -5,7 +5,7 @@ import os
 import math
 from datetime import timezone, timedelta
 
-VERSION = "V55"
+VERSION = "V55-Pro-Max-Vars"
 
 KSA_TZ = timezone(timedelta(hours=3))
 
@@ -274,3 +274,66 @@ STATE_FILE = os.path.join(DATA_DIR, "bot_state.json")
 JOURNAL_FILE = os.path.join(DATA_DIR, "trades_journal.csv")
 PAPER_FILE = os.path.join(DATA_DIR, "paper_signals.csv")
 LOCK_FILE = os.path.join(DATA_DIR, "bot.lock")
+
+# ==========================================
+# ضوابط محفظة متقدمة وتحديث AI المحلي (V55-Dev)
+# ==========================================
+MAX_PORTFOLIO_RISK_PCT = env_float("MAX_PORTFOLIO_RISK_PCT", 4.5)
+MAX_CONSECUTIVE_LOSSES = int(env_float("MAX_CONSECUTIVE_LOSSES", 4))
+AI_MIN_TRADES_RETRAIN = int(env_float("AI_MIN_TRADES_RETRAIN", 25))
+
+# ==========================================
+# أهداف ديناميكية أدق حسب التذبذب ونوع الإعداد (V55-Pro)
+# ==========================================
+SMART_TARGETS_ENABLED = env_flag("SMART_TARGETS_ENABLED", True)
+MIN_RR_RATIO = env_float("MIN_RR_RATIO", 1.65)
+MAX_RR_RATIO = env_float("MAX_RR_RATIO", 3.20)
+HIGH_VOL_RR_DISCOUNT = env_float("HIGH_VOL_RR_DISCOUNT", 0.85)
+LOW_VOL_RR_BOOST = env_float("LOW_VOL_RR_BOOST", 1.15)
+
+# ==========================================
+# أهداف هيكلية وديناميكية متقدمة (V55-Pro-Max)
+# ==========================================
+STRUCTURAL_TP_ENABLED = env_flag("STRUCTURAL_TP_ENABLED", True)
+SWING_LOOKBACK_BARS = int(env_float("SWING_LOOKBACK_BARS", 24))
+TP_BUFFER_ATR_MULT = env_float("TP_BUFFER_ATR_MULT", 0.20)
+MIN_TP_ATR_MULT = env_float("MIN_TP_ATR_MULT", 1.35)
+MAX_TP_ATR_MULT = env_float("MAX_TP_ATR_MULT", 4.50)
+
+# ==========================================
+# متغيرات بيئة إضافية صريحة للتحكم الكامل (V55-Pro-Max-Vars)
+# ==========================================
+SECTORS_MAX_PER_DIR = int(env_float("MAX_PER_SECTOR_SAME_DIR", MAX_PER_SECTOR_SAME_DIR))
+USE_RISK_SIZING = env_flag("USE_RISK_SIZING", USE_RISK_SIZING)
+POSITION_SIZE_USDT = env_float("POSITION_SIZE_USDT", POSITION_SIZE_USDT)
+MIN_MARGIN_USDT = env_float("MIN_MARGIN_USDT", MIN_MARGIN_USDT)
+ATR_SL_MULT = env_float("ATR_SL_MULT", ATR_SL_MULT)
+RR_RATIO = env_float("RR_RATIO", RR_RATIO)
+MIN_SL_PCT = env_float("MIN_SL_PCT", MIN_SL_PCT)
+MAX_SL_PCT = env_float("MAX_SL_PCT", MAX_SL_PCT)
+TRAIL_ATR_MULT = env_float("TRAIL_ATR_MULT", TRAIL_ATR_MULT)
+FALLBACK_SL_PCT = env_float("FALLBACK_SL_PCT", FALLBACK_SL_PCT)
+PARTIAL1_R = env_float("PARTIAL1_R", PARTIAL1_R)
+PARTIAL1_PCT = env_float("PARTIAL1_PCT", PARTIAL1_PCT)
+PARTIAL2_R = env_float("PARTIAL2_R", PARTIAL2_R)
+PARTIAL2_PCT = env_float("PARTIAL2_PCT", PARTIAL2_PCT)
+FEE_RATE = env_float("FEE_RATE", FEE_RATE)
+MAX_FUNDING_RATE = env_float("MAX_FUNDING_RATE", MAX_FUNDING_RATE)
+USE_BTC_FILTER = env_flag("USE_BTC_FILTER", USE_BTC_FILTER)
+ENABLE_PAPER_LOG = env_flag("ENABLE_PAPER_LOG", ENABLE_PAPER_LOG)
+MAX_ATR_PCT = env_float("MAX_ATR_PCT", MAX_ATR_PCT)
+BO_BODY_POS = env_float("BO_BODY_POS", BO_BODY_POS)
+BO_RSI_LONG_MIN = env_float("BO_RSI_LONG_MIN", BO_RSI_LONG_MIN)
+BO_RSI_LONG_MAX = env_float("BO_RSI_LONG_MAX", BO_RSI_LONG_MAX)
+BO_RSI_SHORT_MIN = env_float("BO_RSI_SHORT_MIN", BO_RSI_SHORT_MIN)
+BO_RSI_SHORT_MAX = env_float("BO_RSI_SHORT_MAX", BO_RSI_SHORT_MAX)
+WATCHDOG_SEC = int(env_float("WATCHDOG_SEC", WATCHDOG_SEC))
+GHOST_MAX_AGE_SEC = int(env_float("GHOST_MAX_AGE_SEC", GHOST_MAX_AGE_SEC))
+MISSING_CONFIRMATIONS = int(env_float("MISSING_CONFIRMATIONS", MISSING_CONFIRMATIONS))
+ENABLE_SMC_FILTER = env_flag("ENABLE_SMC_FILTER", False)
+SMC_STRICT_MODE = env_flag("SMC_STRICT_MODE", False)
+SMC_SCORE_BONUS = int(env_float("SMC_SCORE_BONUS", 6))
+SMC_SWEEP_LOOKBACK = int(env_float("SMC_SWEEP_LOOKBACK", 20))
+SMC_WICK_RATIO_MIN = env_float("SMC_WICK_RATIO_MIN", 0.45)
+SMC_FVG_LOOKBACK = int(env_float("SMC_FVG_LOOKBACK", 8))
+SMC_FVG_MIN_ATR_RATIO = env_float("SMC_FVG_MIN_ATR_RATIO", 0.25)

@@ -21,7 +21,8 @@ from config import (
     ORPHAN_CHECK_SEC, ADOPT_ORPHANS, MISSING_CONFIRMATIONS,
     LEVERAGE, MAX_OPEN_POSITIONS, MAX_SAME_DIRECTION, REENTRY_COOLDOWN_SEC,
     RISK_PCT_PER_TRADE, POSITION_SIZE_USDT, MIN_MARGIN_USDT, MAX_MARGIN_USDT,
-    MAX_MARGIN_PCT_EQUITY, ATR_SL_MULT, RR_RATIO, MIN_SL_PCT, MAX_SL_PCT,
+    MAX_MARGIN_PCT_EQUITY, MAX_PORTFOLIO_RISK_PCT, MAX_CONSECUTIVE_LOSSES,
+    ATR_SL_MULT, RR_RATIO, MIN_SL_PCT, MAX_SL_PCT,
     TRAIL_ATR_MULT, BE_TRIGGER_R, FALLBACK_SL_PCT, PARTIAL1_R, PARTIAL1_PCT,
     PARTIAL2_R, PARTIAL2_PCT, BE_FEE_BUFFER, DAILY_LOSS_LIMIT_PCT,
     DAILY_PROFIT_TARGET_PCT, INCLUDE_FLOATING_IN_LOSS_LIMIT, MAX_FUNDING_RATE,
@@ -46,7 +47,7 @@ from protection import (
     replace_protection, close_full, open_position,
 )
 from risk.sizing import compute_margin_scored
-from risk.portfolio import sector_limit_reached
+from risk.portfolio import sector_limit_reached, portfolio_risk_pct
 from strategy.scoring import evaluate_signal
 from strategy.smc_filters import evaluate_smc_confirmation
 from core.state import (
@@ -585,6 +586,11 @@ def entries_allowed(ex):
     loss_now = snap["value"]
     if INCLUDE_FLOATING_IN_LOSS_LIMIT:
         loss_now += min(floating_pnl_cached(ex), 0.0)
+    if snap.get("consecutive_losses", 0) >= MAX_CONSECUTIVE_LOSSES:
+        return False, "consecutive_losses_guard"
+    if portfolio_risk_pct(open_positions_snapshot(), equity) >= MAX_PORTFOLIO_RISK_PCT:
+        return False, "portfolio_risk_cap"
+
     if loss_now <= -equity * DAILY_LOSS_LIMIT_PCT / 100.0:
         if meta.get("loss_alert") != snap["date"]:
             set_meta("loss_alert", snap["date"])
@@ -647,7 +653,16 @@ def execute_ranked_entry(ex, candidate):
             log_paper_signal(sym, signal, reason)
             return
         d = 1 if side == "LONG" else -1
-        sl, tp = actual_price * (1 - d * sl_pct), actual_price * (1 + d * sl_pct * tp_rr)
+        sl = actual_price * (1 - d * sl_pct)
+        sig_tp = signal.get("tp")
+        sig_price = signal.get("price") or actual_price
+        if sig_tp and sig_price and abs(float(sig_tp) - float(sig_price)) > 0:
+            tp_rel = abs(float(sig_tp) - float(sig_price)) / float(sig_price)
+            tp = actual_price * (1 + d * tp_rel)
+        else:
+            sig_rr = signal.get("rr_eff")
+            tp_mult = float(sig_rr) if isinstance(sig_rr, (int, float)) and sig_rr > 0 else tp_rr
+            tp = actual_price * (1 + d * sl_pct * tp_mult)
         success, info, entry, contracts = open_position(ex, sym, side, actual_price, sl, tp, margin, leverage=lev_eff)
         now = time.time()
         if success:
@@ -655,7 +670,7 @@ def execute_ranked_entry(ex, candidate):
             with state_lock:
                 state[sym].update({
                     "position": side, "entry": entry, "sl": sl, "tp": tp,
-                    "initial_sl": sl, "initial_risk": abs(entry - sl),
+                    "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": signal.get("tp_source", "dynamic_rr"),
                     "contracts": contracts, "initial_contracts": contracts,
                     "margin": margin, "opened_ts": now, "leg_ts": now,
                     "realized_pnl": 0.0, "realized_fees_est": 0.0,
@@ -907,7 +922,7 @@ def sync_positions(ex, active_symbols):
                         state[sym] = new_sym_state()
                         state[sym].update({
                             "position": side, "entry": entry, "sl": sl, "tp": tp,
-                            "initial_sl": sl, "initial_risk": abs(entry - sl),
+                            "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": signal.get("tp_source", "dynamic_rr"),
                             "contracts": contracts, "initial_contracts": contracts,
                             "margin": float(p.get("initialMargin") or POSITION_SIZE_USDT),
                             "opened_ts": now, "leg_ts": now, "regime": "adopted", "strategy": "adopted",
@@ -954,7 +969,7 @@ def adopt_orphans(ex, active_symbols):
                     state[sym] = new_sym_state()
                     state[sym].update({
                         "position": side, "entry": entry, "sl": sl, "tp": tp,
-                        "initial_sl": sl, "initial_risk": abs(entry - sl),
+                        "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": signal.get("tp_source", "dynamic_rr"),
                         "contracts": contracts, "initial_contracts": contracts,
                         "margin": float(p.get("initialMargin") or POSITION_SIZE_USDT),
                         "opened_ts": now, "leg_ts": now, "regime": "adopted", "strategy": "adopted",
