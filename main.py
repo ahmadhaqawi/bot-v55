@@ -237,7 +237,7 @@ def get_blocked_symbols_summary(limit=20):
             f"الشمعة: <code>{row['candle']}</code>"
         )
     return "\n".join(lines)
-    
+
 
 def post30_signal_filters_ok(signal, bias="neutral"):
     side = str(signal.get("side", "")).upper()
@@ -670,7 +670,7 @@ def execute_ranked_entry(ex, candidate):
             with state_lock:
                 state[sym].update({
                     "position": side, "entry": entry, "sl": sl, "tp": tp,
-                    "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": signal.get("tp_source", "dynamic_rr"),
+                    "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": "adopted_position",
                     "contracts": contracts, "initial_contracts": contracts,
                     "margin": margin, "opened_ts": now, "leg_ts": now,
                     "realized_pnl": 0.0, "realized_fees_est": 0.0,
@@ -922,7 +922,7 @@ def sync_positions(ex, active_symbols):
                         state[sym] = new_sym_state()
                         state[sym].update({
                             "position": side, "entry": entry, "sl": sl, "tp": tp,
-                            "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": signal.get("tp_source", "dynamic_rr"),
+                            "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": "adopted_position",
                             "contracts": contracts, "initial_contracts": contracts,
                             "margin": float(p.get("initialMargin") or POSITION_SIZE_USDT),
                             "opened_ts": now, "leg_ts": now, "regime": "adopted", "strategy": "adopted",
@@ -969,7 +969,7 @@ def adopt_orphans(ex, active_symbols):
                     state[sym] = new_sym_state()
                     state[sym].update({
                         "position": side, "entry": entry, "sl": sl, "tp": tp,
-                        "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": signal.get("tp_source", "dynamic_rr"),
+                        "initial_sl": sl, "initial_risk": abs(entry - sl), "tp_source": "adopted_position",
                         "contracts": contracts, "initial_contracts": contracts,
                         "margin": float(p.get("initialMargin") or POSITION_SIZE_USDT),
                         "opened_ts": now, "leg_ts": now, "regime": "adopted", "strategy": "adopted",
