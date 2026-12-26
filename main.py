@@ -236,7 +236,7 @@ def get_blocked_symbols_summary(limit=20):
             f"الشمعة: <code>{row['candle']}</code>"
         )
     return "\n".join(lines)
-    
+
 
 def post30_signal_filters_ok(signal, bias="neutral"):
     side = str(signal.get("side", "")).upper()
